@@ -3,11 +3,11 @@ import {
   Activity,
   Compass,
   LayoutDashboard,
+  Menu,
   Moon,
   RotateCcw,
   Sun,
   Table2,
-  Menu,
   X,
 } from 'lucide-react';
 import { ChangeFeedView } from './components/ChangeFeedView.tsx';
@@ -297,56 +297,66 @@ export default function App() {
     overview: 'Intelligence Overview',
     matrix: 'Competitor Matrix',
     feed: 'Change Detection Feed',
-    strategy: 'AI Strategy & Opportunity Engine',
+    strategy: 'AI Strategy Engine',
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Left Sidebar (Desktop) */}
-      <aside className="no-print hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="px-5 h-16 flex items-center border-b border-slate-200 dark:border-slate-800">
-          <span className="text-base font-display font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
+    <div className="min-h-screen flex bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100">
+      {/* Slim Left Sidebar (w-60) */}
+      <aside className="no-print hidden md:flex md:w-60 md:flex-col md:fixed md:inset-y-0 border-r border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+        <div className="px-5 h-16 flex items-center border-b border-slate-200/80 dark:border-zinc-800">
+          <span className="text-base font-display font-bold tracking-tight text-slate-900 dark:text-zinc-50 whitespace-nowrap">
             Vantage Intel
           </span>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1" aria-label="Main navigation">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setActiveTab(item.id)}
-                className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm rounded-lg transition-colors ${
-                  active
-                    ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 font-semibold'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="w-4 h-4 shrink-0" />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                    {item.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
+        <nav className="flex-1 p-3 space-y-5" aria-label="Main navigation">
+          <div>
+            <div className="px-3 mb-2 text-[11px] font-medium tracking-wider uppercase text-slate-400 dark:text-zinc-500">
+              Intelligence
+            </div>
+            <div className="space-y-1">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs rounded-lg transition-colors ${
+                      active
+                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium'
+                        : 'text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 truncate">
+                      <Icon className="w-4 h-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {typeof item.count === 'number' && item.count > 0 && (
+                      <span className="text-[11px] font-mono tabular-nums opacity-80">
+                        {item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </nav>
 
-        <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1.5">
+        <div className="p-3 border-t border-slate-200/80 dark:border-zinc-800 space-y-1">
+          <div className="px-3 mb-1.5 text-[11px] font-medium tracking-wider uppercase text-slate-400 dark:text-zinc-500">
+            Workspace
+          </div>
           <button
             type="button"
             onClick={() => setDarkMode((prev) => !prev)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors"
           >
-            {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            <span>{darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+            {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+            <span>{darkMode ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
 
           {db.competitors.length > 0 && (
@@ -354,9 +364,9 @@ export default function App() {
               type="button"
               disabled={isBusy}
               onClick={handleResetWorkspace}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-500 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors disabled:opacity-50"
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-500 dark:text-zinc-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-700 dark:hover:text-red-300 transition-colors disabled:opacity-50"
             >
-              <RotateCcw className="w-4 h-4" />
+              <RotateCcw className="w-3.5 h-3.5" />
               <span>Clear Workspace</span>
             </button>
           )}
@@ -367,18 +377,18 @@ export default function App() {
       {mobileMenuOpen && (
         <div className="no-print fixed inset-0 z-40 md:hidden flex">
           <div
-            className="fixed inset-0 bg-slate-950/50"
+            className="fixed inset-0 bg-zinc-950/50"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative w-64 max-w-[80vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col z-50">
-            <div className="px-5 h-16 flex items-center justify-between border-b border-slate-200 dark:border-slate-800">
-              <span className="text-base font-display font-bold text-slate-900 dark:text-slate-50">
+          <aside className="relative w-60 max-w-[80vw] bg-white dark:bg-zinc-900 border-r border-slate-200/80 dark:border-zinc-800 flex flex-col z-50">
+            <div className="px-5 h-16 flex items-center justify-between border-b border-slate-200/80 dark:border-zinc-800">
+              <span className="text-base font-display font-bold text-slate-900 dark:text-zinc-50">
                 Vantage Intel
               </span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
+                className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-zinc-100"
                 aria-label="Close navigation"
               >
                 <X className="w-4 h-4" />
@@ -396,10 +406,10 @@ export default function App() {
                       setActiveTab(item.id);
                       setMobileMenuOpen(false);
                     }}
-                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 text-sm rounded-lg ${
+                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 text-xs rounded-lg ${
                       active
-                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-slate-50 font-semibold'
-                        : 'text-slate-600 dark:text-slate-400'
+                        ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium'
+                        : 'text-slate-600 dark:text-zinc-400'
                     }`}
                   >
                     <span className="flex items-center gap-2.5">
@@ -407,19 +417,19 @@ export default function App() {
                       <span>{item.label}</span>
                     </span>
                     {typeof item.count === 'number' && item.count > 0 && (
-                      <span className="text-xs font-mono tabular-nums">{item.count}</span>
+                      <span className="text-[11px] font-mono tabular-nums">{item.count}</span>
                     )}
                   </button>
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-slate-200 dark:border-slate-800">
+            <div className="p-3 border-t border-slate-200/80 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => setDarkMode((prev) => !prev)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-400"
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium rounded-lg text-slate-600 dark:text-zinc-400"
               >
-                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                {darkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
                 <span>{darkMode ? 'Light Mode' : 'Dark Mode'}</span>
               </button>
             </div>
@@ -428,19 +438,19 @@ export default function App() {
       )}
 
       {/* Main Content Shell */}
-      <div className="flex-1 md:pl-64 flex flex-col min-w-0">
+      <div className="flex-1 md:pl-60 flex flex-col min-w-0">
         {/* Top Contextual Header */}
-        <header className="no-print h-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <header className="no-print h-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden p-2 -ml-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="md:hidden p-2 -ml-2 rounded-lg text-slate-600 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800"
               aria-label="Open navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <h1 className="text-base sm:text-lg font-display font-semibold text-slate-900 dark:text-slate-50 truncate">
+            <h1 className="text-base font-display font-semibold text-slate-900 dark:text-zinc-50 truncate">
               {pageTitleMap[activeTab]}
             </h1>
           </div>
@@ -450,7 +460,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setActiveTab('strategy')}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 transition-colors whitespace-nowrap shrink-0"
+                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors whitespace-nowrap shrink-0"
               >
                 Strategy Brief
               </button>
@@ -459,18 +469,18 @@ export default function App() {
         </header>
 
         {/* Viewport Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
+        <main className="flex-1 p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
           {isLoadingState ? (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
                 {[0, 1, 2, 3].map((i) => (
                   <div
                     key={i}
-                    className="h-24 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
+                    className="h-24 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 animate-pulse"
                   />
                 ))}
               </div>
-              <div className="h-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse" />
+              <div className="h-36 rounded-xl bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 animate-pulse" />
             </div>
           ) : (
             <>

@@ -62,26 +62,23 @@ export interface ChangeLog {
   newSnapshotId: string;
 }
 
-export interface EvidenceCitation {
-  competitorName: string;
-  reference: string;
-  changeId?: string;
-}
+export type StrategyImpactScore = 'High Impact' | 'Medium Impact' | 'Quick Win';
 
 export interface StrategyInsightItem {
   id: string;
   title: string;
-  summary: string;
-  actionableDetail: string;
-  priority: ChangeSeverity;
-  citations: EvidenceCitation[];
+  impact_score: StrategyImpactScore;
+  signal: string;
+  action: string;
+  evidence_tag: string;
+  changeId?: string;
 }
 
 export interface StrategicBrief {
   id: string;
   generatedAt: string;
   startupContext: string;
-  executiveSummary: string;
+  executiveVerdict: string;
   positioningAndPricingGaps: StrategyInsightItem[];
   competitiveThreats: StrategyInsightItem[];
   recommendedCounterMoves: StrategyInsightItem[];

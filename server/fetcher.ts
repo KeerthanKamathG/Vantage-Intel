@@ -68,14 +68,32 @@ function isPrivateOrReservedIp(ip: string): boolean {
   return true;
 }
 
+export function normalizePublicUrlInput(rawUrl: string): string {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) {
+    throw new ScraperError('INVALID_URL', 'Please enter a valid domain or URL (e.g. google.com).');
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/^[a-z][a-z\d+\-.]*:\/\//i.test(trimmed) || /^(javascript|data|vbscript|file):/i.test(trimmed)) {
+    throw new ScraperError(
+      'INVALID_URL',
+      'Only http:// and https:// URLs are supported for monitoring.'
+    );
+  }
+  return `https://${trimmed.replace(/^\/+/, '')}`;
+}
+
 async function assertSafePublicUrl(rawUrl: string): Promise<URL> {
+  const normalized = normalizePublicUrlInput(rawUrl);
   let parsed: URL;
   try {
-    parsed = new URL(rawUrl.trim());
+    parsed = new URL(normalized);
   } catch {
     throw new ScraperError(
       'INVALID_URL',
-      'Please enter a valid public URL including https:// or http://.'
+      'Please enter a valid domain or URL (e.g. google.com or https://google.com).'
     );
   }
 

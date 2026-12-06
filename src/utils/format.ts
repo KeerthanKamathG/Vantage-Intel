@@ -96,6 +96,9 @@ export function buildMarkdownReport(
   brief: StrategicBrief,
   competitors: CompetitorRecord[]
 ): string {
+  const legacyBrief = brief as StrategicBrief & { executiveSummary?: string };
+  const verdict = brief.executiveVerdict || legacyBrief.executiveSummary || '';
+
   const lines: string[] = [
     '# Vantage Intel — Competitive Strategy Brief',
     '',
@@ -103,49 +106,35 @@ export function buildMarkdownReport(
     `Startup Context: ${brief.startupContext}`,
     `Tracked Competitors: ${competitors.map((c) => c.name).join(', ')}`,
     '',
-    '## Executive Summary',
-    brief.executiveSummary,
+    '## Executive Verdict',
+    verdict,
     '',
-    '## 1. Positioning & Pricing Gaps',
   ];
 
-  for (const item of brief.positioningAndPricingGaps) {
-    lines.push(`### [${item.priority}] ${item.title}`);
-    lines.push(item.summary);
-    lines.push(`**Action:** ${item.actionableDetail}`);
-    if (item.citations.length > 0) {
-      lines.push(
-        `**Evidence:** ${item.citations.map((c) => `${c.competitorName} (${c.reference})`).join('; ')}`
-      );
-    }
-    lines.push('');
-  }
+  const appendSection = (heading: string, items: StrategicBrief['positioningAndPricingGaps']) => {
+    lines.push(heading);
+    for (const item of items) {
+      const legacyItem = item as typeof item & {
+        summary?: string;
+        actionableDetail?: string;
+        priority?: string;
+      };
+      const impact = item.impact_score || legacyItem.priority || 'High Impact';
+      const signal = item.signal || legacyItem.summary || '';
+      const action = item.action || legacyItem.actionableDetail || '';
+      const evidence = item.evidence_tag || '';
 
-  lines.push('## 2. Competitive Threats');
-  for (const item of brief.competitiveThreats) {
-    lines.push(`### [${item.priority}] ${item.title}`);
-    lines.push(item.summary);
-    lines.push(`**Defense:** ${item.actionableDetail}`);
-    if (item.citations.length > 0) {
-      lines.push(
-        `**Evidence:** ${item.citations.map((c) => `${c.competitorName} (${c.reference})`).join('; ')}`
-      );
+      lines.push(`### [${impact}] ${item.title}`);
+      if (signal) lines.push(`- **Signal:** ${signal}`);
+      if (action) lines.push(`- **Move:** ${action}`);
+      if (evidence) lines.push(`- **Evidence:** ${evidence}`);
+      lines.push('');
     }
-    lines.push('');
-  }
+  };
 
-  lines.push('## 3. Recommended Startup Counter-Moves');
-  for (const item of brief.recommendedCounterMoves) {
-    lines.push(`### [${item.priority}] ${item.title}`);
-    lines.push(item.summary);
-    lines.push(`**Execution Plan:** ${item.actionableDetail}`);
-    if (item.citations.length > 0) {
-      lines.push(
-        `**Evidence:** ${item.citations.map((c) => `${c.competitorName} (${c.reference})`).join('; ')}`
-      );
-    }
-    lines.push('');
-  }
+  appendSection('## 1. Market Gaps', brief.positioningAndPricingGaps);
+  appendSection('## 2. Competitive Threats', brief.competitiveThreats);
+  appendSection('## 3. Counter-Moves', brief.recommendedCounterMoves);
 
   return lines.join('\n');
 }

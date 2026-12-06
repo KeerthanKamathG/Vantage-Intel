@@ -378,59 +378,56 @@ export async function detectProfileChanges(params: {
 const StrategyInsightItemSchema = {
   type: Type.OBJECT,
   properties: {
-    title: { type: Type.STRING },
-    summary: { type: Type.STRING },
-    actionableDetail: {
+    title: {
       type: Type.STRING,
-      description: 'Specific product, pricing, or GTM execution recommendation for the founder.',
+      description: 'Bold 4-6 word action headline (e.g. "Capture the $10/mo Solo-Founder Gap").',
     },
-    priority: {
+    impact_score: {
       type: Type.STRING,
-      enum: ['HIGH', 'MEDIUM', 'LOW'],
+      enum: ['High Impact', 'Medium Impact', 'Quick Win'],
+      description: 'Expected strategic leverage for an early-stage startup.',
     },
-    citations: {
-      type: Type.ARRAY,
-      items: {
-        type: Type.OBJECT,
-        properties: {
-          competitorName: { type: Type.STRING },
-          reference: {
-            type: Type.STRING,
-            description: 'Exact pricing tier, feature, or detected change that evidences this point.',
-          },
-        },
-        required: ['competitorName', 'reference'],
-      },
+    signal: {
+      type: Type.STRING,
+      description: '1 short sentence (max 15 words) stating the exact competitor evidence or diff.',
+    },
+    action: {
+      type: Type.STRING,
+      description: '1 short sentence (max 15 words) stating the exact strategic move to execute.',
+    },
+    evidence_tag: {
+      type: Type.STRING,
+      description: 'Compact citation tag (max 6 words, e.g. "ClickUp: Pro $12 → $15" or "Linear: Free cap 250 → 150").',
     },
   },
-  required: ['title', 'summary', 'actionableDetail', 'priority', 'citations'],
+  required: ['title', 'impact_score', 'signal', 'action', 'evidence_tag'],
 };
 
 const StrategicBriefSchema = {
   type: Type.OBJECT,
   properties: {
-    executiveSummary: {
+    executiveVerdict: {
       type: Type.STRING,
-      description: 'Concise 2-3 sentence synthesis of the current competitive landscape dynamics.',
+      description: 'Single punchy sentence (max 20 words) summarizing the biggest competitive shift right now.',
     },
     positioningAndPricingGaps: {
       type: Type.ARRAY,
       items: StrategyInsightItemSchema,
-      description: '2-3 concrete underserved segments or pricing white spaces uncovered.',
+      description: 'Top 3 underserved segments or pricing white spaces uncovered.',
     },
     competitiveThreats: {
       type: Type.ARRAY,
       items: StrategyInsightItemSchema,
-      description: '2-3 aggressive competitor moves requiring defensive product or GTM action.',
+      description: 'Top 3 aggressive competitor moves requiring defensive product or GTM action.',
     },
     recommendedCounterMoves: {
       type: Type.ARRAY,
       items: StrategyInsightItemSchema,
-      description: '2-4 concrete, high-leverage product and GTM counter-moves for an early-stage startup.',
+      description: 'Top 3 concrete, high-leverage product and GTM counter-moves for an early-stage startup.',
     },
   },
   required: [
-    'executiveSummary',
+    'executiveVerdict',
     'positioningAndPricingGaps',
     'competitiveThreats',
     'recommendedCounterMoves',
@@ -470,7 +467,15 @@ export async function generateStrategicBrief(
     'RECENT DETECTED CHANGES:',
     JSON.stringify(compactChanges, null, 2),
     '',
-    'Synthesize an executive-grade Strategic Brief tailored to this early-stage startup. Every single insight MUST cite explicit evidence from the competitor profiles or detected changes above (naming the competitor and the exact pricing/feature/change reference). Avoid generic advice.',
+    'STRICT OUTPUT RULES (ZERO WALLS OF TEXT):',
+    '1. executiveVerdict: EXACTLY 1 punchy sentence (<= 20 words) summarizing the biggest market shift.',
+    '2. Return EXACTLY 3 items in positioningAndPricingGaps, 3 items in competitiveThreats, and 3 items in recommendedCounterMoves.',
+    '3. Every item must have:',
+    '   - title: 4-6 word action headline',
+    '   - impact_score: "High Impact" | "Medium Impact" | "Quick Win"',
+    '   - signal: 1 crisp sentence (<= 15 words) citing exact competitor data/diff',
+    '   - action: 1 crisp sentence (<= 15 words) stating the concrete move',
+    '   - evidence_tag: short label like "ClickUp: Pro $12 → $15" or "Linear: Free 250 → 150"',
   ].join('\n');
 
   const response = await withModelRetry((model) =>
@@ -479,7 +484,7 @@ export async function generateStrategicBrief(
       contents: prompt,
       config: {
         systemInstruction:
-          'You are a startup product strategist and competitive intelligence advisor. Deliver incisive, evidence-backed strategic recommendations grounded strictly in the observed competitor data.',
+          'You are an executive startup strategist inspired by Linear and Stripe clarity. Write ultra-crisp, scannable micro-copy grounded in exact competitor pricing and diffs. Never write multi-sentence paragraphs.',
         responseMimeType: 'application/json',
         responseSchema: StrategicBriefSchema,
       },
@@ -491,65 +496,63 @@ export async function generateStrategicBrief(
     throw new Error('Gemini returned an empty strategy response.');
   }
 
+  interface RawPlayItem {
+    title: string;
+    impact_score: 'High Impact' | 'Medium Impact' | 'Quick Win';
+    signal: string;
+    action: string;
+    evidence_tag: string;
+  }
+
   interface RawStrategyResponse {
-    executiveSummary: string;
-    positioningAndPricingGaps: Array<{
-      title: string;
-      summary: string;
-      actionableDetail: string;
-      priority: ChangeSeverity;
-      citations: Array<{ competitorName: string; reference: string }>;
-    }>;
-    competitiveThreats: Array<{
-      title: string;
-      summary: string;
-      actionableDetail: string;
-      priority: ChangeSeverity;
-      citations: Array<{ competitorName: string; reference: string }>;
-    }>;
-    recommendedCounterMoves: Array<{
-      title: string;
-      summary: string;
-      actionableDetail: string;
-      priority: ChangeSeverity;
-      citations: Array<{ competitorName: string; reference: string }>;
-    }>;
+    executiveVerdict: string;
+    positioningAndPricingGaps: RawPlayItem[];
+    competitiveThreats: RawPlayItem[];
+    recommendedCounterMoves: RawPlayItem[];
   }
 
   const parsed = JSON.parse(rawJson) as RawStrategyResponse;
 
-  const mapItems = (
-    items: RawStrategyResponse['positioningAndPricingGaps'] | undefined,
-    prefix: string
-  ) =>
-    (Array.isArray(items) ? items : []).map((item, idx) => ({
+  const findMatchingChangeId = (tag: string, signal: string): string | undefined => {
+    const haystack = `${tag} ${signal}`.toLowerCase();
+    const match = changes.find((c) => {
+      const compMatch = haystack.includes(c.competitorName.toLowerCase());
+      if (!compMatch) return false;
+      const titleTokens = c.title
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length >= 4);
+      const afterTokens = c.afterValue
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length >= 3);
+      return (
+        titleTokens.some((tok) => haystack.includes(tok)) ||
+        afterTokens.some((tok) => haystack.includes(tok))
+      );
+    });
+    return (
+      match?.id ??
+      changes.find((c) => haystack.includes(c.competitorName.toLowerCase()))?.id
+    );
+  };
+
+  const mapItems = (items: RawPlayItem[] | undefined, prefix: string) =>
+    (Array.isArray(items) ? items : []).slice(0, 3).map((item, idx) => ({
       id: `${prefix}_${idx}_${crypto.randomUUID().slice(0, 6)}`,
       title: item.title,
-      summary: item.summary,
-      actionableDetail: item.actionableDetail,
-      priority: item.priority,
-      citations: Array.isArray(item.citations)
-        ? item.citations.map((cit) => {
-            const matchedChange = changes.find(
-              (c) =>
-                c.competitorName.toLowerCase() === cit.competitorName.toLowerCase() &&
-                (cit.reference.toLowerCase().includes(c.title.toLowerCase().slice(0, 12)) ||
-                  cit.reference.toLowerCase().includes(c.afterValue.toLowerCase().slice(0, 10)))
-            );
-            return {
-              competitorName: cit.competitorName,
-              reference: cit.reference,
-              changeId: matchedChange?.id,
-            };
-          })
-        : [],
+      impact_score: item.impact_score || 'High Impact',
+      signal: item.signal,
+      action: item.action,
+      evidence_tag: item.evidence_tag,
+      changeId: findMatchingChangeId(item.evidence_tag || '', item.signal || ''),
     }));
 
   return {
     id: `brief_${crypto.randomUUID().slice(0, 8)}`,
     generatedAt: new Date().toISOString(),
     startupContext,
-    executiveSummary: parsed.executiveSummary,
+    executiveVerdict: parsed.executiveVerdict,
     positioningAndPricingGaps: mapItems(parsed.positioningAndPricingGaps, 'gap'),
     competitiveThreats: mapItems(parsed.competitiveThreats, 'threat'),
     recommendedCounterMoves: mapItems(parsed.recommendedCounterMoves, 'move'),

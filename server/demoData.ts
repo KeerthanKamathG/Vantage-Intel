@@ -447,133 +447,93 @@ export function buildRealisticDemoDatabase(): IntelDatabase {
     id: 'brief_demo_initial',
     generatedAt: todayIso,
     startupContext: 'Early-stage AI-native product execution & project workspace for 5–50 person startup teams.',
-    executiveSummary:
-      'Incumbents are aggressively tightening free tiers and gating AI capabilities behind $16–$25/user/mo plans. Linear removed GitHub sync from Free and raised Plus to $16/mo, ClickUp pushed Business + AI to $21/user/mo, and Asana gated AI Studio to its $24.99 Advanced tier—opening a clear underserved gap for an AI-included, developer-friendly tier under $12/seat.',
+    executiveVerdict:
+      'Incumbents are shrinking free tiers and gating AI behind $16–$25 seats, opening a clear sub-$12 startup wedge.',
     positioningAndPricingGaps: [
       {
         id: 'gap_demo_1',
-        title: 'AI-Included Tier Under $12/seat White Space',
-        summary:
-          'Every major player now charges $20–$25/user/mo once AI automation is included, leaving 5–30 person startups priced out.',
-        actionableDetail:
-          'Launch an all-inclusive $10/user/mo Startup Pro plan with zero AI add-on taxes and transparent usage limits.',
-        priority: 'HIGH',
-        citations: [
-          {
-            competitorName: 'ClickUp',
-            reference: 'Business ($14/mo) + Brain AI ($7/mo) = $21/user/mo effective cost',
-            changeId: 'chg_clickup_1',
-          },
-          {
-            competitorName: 'Asana',
-            reference: 'AI Studio removed from Starter and gated to $24.99/mo Advanced',
-            changeId: 'chg_asana_2',
-          },
-        ],
+        title: 'Capture the $10/mo All-In AI Gap',
+        impact_score: 'High Impact',
+        signal: 'ClickUp + Brain AI costs $21/user/mo and Asana gates AI Studio to $24.99/mo.',
+        action: 'Launch a flat $10/user/mo tier bundling core workflows and native AI triage.',
+        evidence_tag: 'ClickUp: Business + AI $17 → $21',
+        changeId: 'chg_clickup_1',
       },
       {
         id: 'gap_demo_2',
-        title: 'Free Git & Developer Workflow Onboarding',
-        summary:
-          'Seed-stage engineering squads under 15 seats lost free GitHub sync on Linear and lost 5 free seats on Asana.',
-        actionableDetail:
-          'Offer unlimited GitHub/GitLab PR linking and up to 15 seats on the Free tier to capture bottom-up developer adoption.',
-        priority: 'HIGH',
-        citations: [
-          {
-            competitorName: 'Linear',
-            reference: 'Free tier capped at 150 active issues & GitHub sync moved to Standard',
-            changeId: 'chg_linear_2',
-          },
-          {
-            competitorName: 'Asana',
-            reference: 'Personal free plan reduced from 15 to 10 teammates',
-            changeId: 'chg_asana_1',
-          },
-        ],
+        title: 'Win Seed Teams With Free Git Sync',
+        impact_score: 'Quick Win',
+        signal: 'Linear removed GitHub sync from Free and capped workspaces at 150 issues.',
+        action: 'Include unlimited GitHub/GitLab PR linking and 15 seats on your Free tier.',
+        evidence_tag: 'Linear: Free 250 → 150 + Git Gated',
+        changeId: 'chg_linear_2',
+      },
+      {
+        id: 'gap_demo_3',
+        title: 'Serve 11–15 Seat Teams Priced Out',
+        impact_score: 'Medium Impact',
+        signal: 'Asana cut its Personal Free plan from 15 teammates down to 10.',
+        action: 'Position a 15-seat team starter bundle targeting growing seed-stage product squads.',
+        evidence_tag: 'Asana: Free 15 → 10 seats',
+        changeId: 'chg_asana_1',
       },
     ],
     competitiveThreats: [
       {
         id: 'threat_demo_1',
-        title: 'Linear Expanding Into Customer Feedback & Triage',
-        summary:
-          'Linear is moving upstream from issue tracking into customer request intake and autonomous AI triage.',
-        actionableDetail:
-          'Avoid competing head-to-head on keyboard speed alone; differentiate via cross-functional PM + engineering context and automated release briefs.',
-        priority: 'HIGH',
-        citations: [
-          {
-            competitorName: 'Linear',
-            reference: 'Plus tier ($16/mo) added Customer Requests & AI Issue Triage',
-            changeId: 'chg_linear_1',
-          },
-          {
-            competitorName: 'Linear',
-            reference: 'Positioning shifted to autonomous issue triage & customer-driven roadmaps',
-            changeId: 'chg_linear_3',
-          },
-        ],
+        title: 'Defend Against Linear Customer Intake',
+        impact_score: 'High Impact',
+        signal: 'Linear Plus ($16/mo) expanded into Customer Requests and autonomous AI triage.',
+        action: 'Differentiate on cross-functional PM-engineering context and automated release briefs.',
+        evidence_tag: 'Linear: Plus $14 → $16 + AI Triage',
+        changeId: 'chg_linear_1',
       },
       {
         id: 'threat_demo_2',
-        title: 'ClickUp All-in-One Consolidation Pitch',
-        summary:
-          'ClickUp bundles docs, chat, and workspace search to pitch CFOs on consolidating 3–4 SaaS tools.',
-        actionableDetail:
-          'Target teams frustrated by ClickUp bloat by emphasizing 5-minute setup and zero-configuration workflows.',
-        priority: 'MEDIUM',
-        citations: [
-          {
-            competitorName: 'ClickUp',
-            reference: 'Positioning as converged AI workspace for mid-market PMO teams',
-            changeId: 'chg_clickup_2',
-          },
-        ],
+        title: 'Counter ClickUp Enterprise Consolidation',
+        impact_score: 'Medium Impact',
+        signal: 'ClickUp is pitching mid-market PMOs on replacing docs, chat, and tasks.',
+        action: 'Highlight 5-minute zero-config onboarding against ClickUp workspace bloat.',
+        evidence_tag: 'ClickUp: SMB → Mid-Market PMO Shift',
+        changeId: 'chg_clickup_2',
+      },
+      {
+        id: 'threat_demo_3',
+        title: 'Preempt Asana AI Teammate Lock-In',
+        impact_score: 'Medium Impact',
+        signal: 'Asana moved AI workflow rules into Advanced ($24.99) and Enterprise tiers.',
+        action: 'Offer portable JSON/API rules so scaling startups avoid enterprise contract lock-in.',
+        evidence_tag: 'Asana: AI Studio → $24.99 Advanced',
+        changeId: 'chg_asana_2',
       },
     ],
     recommendedCounterMoves: [
       {
         id: 'move_demo_1',
-        title: 'Ship 1-Click Linear & Asana Importer + "No AI Tax" Landing Page',
-        summary:
-          'Capture teams hitting Linear’s 150-issue Free cliff or Asana’s $24.99 AI paywall with frictionless migration.',
-        actionableDetail:
-          'Build an interactive pricing calculator comparing $10/seat all-in vs. ClickUp ($21) and Asana ($24.99) and promote a 60-second Linear JSON/API importer.',
-        priority: 'HIGH',
-        citations: [
-          {
-            competitorName: 'Linear',
-            reference: '150 active issues cap on Free + $16/mo Plus hike',
-            changeId: 'chg_linear_2',
-          },
-          {
-            competitorName: 'Asana',
-            reference: 'AI Studio gated behind $24.99/user/mo Advanced',
-            changeId: 'chg_asana_2',
-          },
-        ],
+        title: 'Ship a 1-Click Linear & Asana Importer',
+        impact_score: 'High Impact',
+        signal: 'Startups hit Linear’s 150-issue ceiling and Asana’s 10-seat cap simultaneously.',
+        action: 'Promote a 60-second workspace importer targeting displaced 10–25 person teams.',
+        evidence_tag: 'Linear: Free Cap 250 → 150',
+        changeId: 'chg_linear_2',
       },
       {
         id: 'move_demo_2',
-        title: 'Include Native GitHub Sync + AI Triage in Entry Paid Tier',
-        summary:
-          'Make AI triage and PR automation table-stakes rather than a gated enterprise upsell.',
-        actionableDetail:
-          'Bundle automated PR-to-issue linking and AI sprint summaries in both Free (for small squads) and $10/mo Standard.',
-        priority: 'MEDIUM',
-        citations: [
-          {
-            competitorName: 'Linear',
-            reference: 'GitHub sync gated out of Free tier',
-            changeId: 'chg_linear_2',
-          },
-          {
-            competitorName: 'ClickUp',
-            reference: 'Brain AI add-on increased to $7/user/mo',
-            changeId: 'chg_clickup_1',
-          },
-        ],
+        title: 'Publish a "No AI Tax" Pricing Page',
+        impact_score: 'Quick Win',
+        signal: 'ClickUp’s $7 AI add-on and Asana’s $24.99 paywall spark buyer fatigue.',
+        action: 'Add an interactive cost calculator comparing $10/seat all-in vs. $21–$25 rivals.',
+        evidence_tag: 'ClickUp: Brain AI $5 → $7/seat',
+        changeId: 'chg_clickup_1',
+      },
+      {
+        id: 'move_demo_3',
+        title: 'Bundle Native AI Summaries in Standard',
+        impact_score: 'Medium Impact',
+        signal: 'Linear reframed positioning around autonomous triage while raising Plus to $16/mo.',
+        action: 'Make AI sprint summaries and PR linking standard on your $10 entry plan.',
+        evidence_tag: 'Linear: Autonomous Triage Pivot',
+        changeId: 'chg_linear_3',
       },
     ],
   };

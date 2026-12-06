@@ -7,11 +7,11 @@ interface PipelineStepperProps {
 }
 
 const STEPS: Array<{ key: PipelineStage; label: string }> = [
-  { key: 'fetching', label: 'Fetching Source...' },
-  { key: 'extracting', label: 'Extracting Pricing & Features...' },
-  { key: 'discovering', label: 'Discovering Competitors...' },
-  { key: 'diffing', label: 'Running Diff Engine...' },
-  { key: 'analyzing', label: 'Updating Strategy...' },
+  { key: 'fetching', label: 'Fetching Source' },
+  { key: 'extracting', label: 'Extracting Tiers' },
+  { key: 'discovering', label: 'Discovering Rivals' },
+  { key: 'diffing', label: 'Running Diff Engine' },
+  { key: 'analyzing', label: 'Updating Brief' },
 ];
 
 const ORDER: Record<PipelineStage, number> = {
@@ -31,7 +31,7 @@ export function PipelineStepper({ stage, message }: PipelineStepperProps) {
   const currentIdx = ORDER[stage];
 
   return (
-    <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+    <div className="mt-5 pt-5 border-t border-slate-200/80 dark:border-zinc-800">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
         {STEPS.map((step, idx) => {
           const isDone = stage === 'complete' || currentIdx > idx;
@@ -41,21 +41,21 @@ export function PipelineStepper({ stage, message }: PipelineStepperProps) {
           return (
             <div
               key={step.key}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-lg border text-xs transition-colors ${
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-xs transition-colors ${
                 isDone
-                  ? 'bg-emerald-50/70 border-emerald-200 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300'
+                  ? 'bg-emerald-50/70 border-emerald-200/80 text-emerald-800 dark:bg-emerald-950/30 dark:border-emerald-800/60 dark:text-emerald-300'
                   : isActive
-                    ? 'bg-blue-50 border-blue-200 text-blue-800 dark:bg-blue-950/40 dark:border-blue-800/70 dark:text-blue-300'
+                    ? 'bg-indigo-50 border-indigo-200/80 text-indigo-800 dark:bg-indigo-950/50 dark:border-indigo-800/70 dark:text-indigo-300'
                     : isFailed
-                      ? 'bg-red-50 border-red-200 text-red-800 dark:bg-red-950/40 dark:border-red-800/70 dark:text-red-300'
-                      : 'bg-slate-50 border-slate-200 text-slate-500 dark:bg-slate-900/50 dark:border-slate-800 dark:text-slate-400'
+                      ? 'bg-red-50 border-red-200/80 text-red-800 dark:bg-red-950/30 dark:border-red-800/60 dark:text-red-300'
+                      : 'bg-slate-50 border-slate-200/80 text-slate-500 dark:bg-zinc-950 dark:border-zinc-800 dark:text-zinc-400'
               }`}
             >
               <span className="shrink-0">
                 {isDone ? (
                   <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 ) : isActive ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600 dark:text-blue-400" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
                 ) : isFailed ? (
                   <AlertCircle className="w-3.5 h-3.5 text-red-600 dark:text-red-400" />
                 ) : (
@@ -76,7 +76,7 @@ export function PipelineStepper({ stage, message }: PipelineStepperProps) {
               ? 'text-red-700 dark:text-red-300'
               : stage === 'complete'
                 ? 'text-emerald-700 dark:text-emerald-300'
-                : 'text-slate-600 dark:text-slate-400'
+                : 'text-slate-600 dark:text-zinc-400'
           }`}
         >
           {message}

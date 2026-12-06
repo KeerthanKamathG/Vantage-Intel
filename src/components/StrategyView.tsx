@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Compass,
+  ArrowUpRight,
+  Check,
   Download,
   Loader2,
   Printer,
-  ShieldAlert,
+  Radio,
+  RefreshCw,
   Sparkles,
-  Target,
 } from 'lucide-react';
-import type { CompetitorRecord, StrategicBrief, StrategyInsightItem } from '../types.ts';
+import type {
+  CompetitorRecord,
+  StrategicBrief,
+  StrategyImpactScore,
+  StrategyInsightItem,
+} from '../types.ts';
 import { buildMarkdownReport, formatDateTime } from '../utils/format.ts';
-import { SeverityBadge } from './SeverityBadge.tsx';
 
 interface StrategyViewProps {
   competitors: CompetitorRecord[];
@@ -25,83 +30,74 @@ interface StrategyViewProps {
   onNavigateOverview: () => void;
 }
 
-function StrategyColumn({
-  title,
-  subtitle,
-  icon,
-  items,
-  onJumpToChange,
-}: {
-  title: string;
-  subtitle: string;
-  icon: 'gaps' | 'threats' | 'moves';
-  items: StrategyInsightItem[];
-  onJumpToChange: (changeId?: string) => void;
-}) {
-  const IconComp =
-    icon === 'gaps' ? Target : icon === 'threats' ? ShieldAlert : Compass;
+type PlayCategoryKey = 'all' | 'gaps' | 'threats' | 'moves';
+
+interface EnrichedPlay {
+  item: StrategyInsightItem;
+  categoryLabel: 'Market Gap' | 'Threat' | 'Counter-Move';
+  categoryKey: Exclude<PlayCategoryKey, 'all'>;
+  impactScore: StrategyImpactScore;
+  signalText: string;
+  actionText: string;
+  evidenceTag: string;
+  changeId?: string;
+}
+
+function normalizePlay(
+  item: StrategyInsightItem,
+  categoryKey: Exclude<PlayCategoryKey, 'all'>,
+  categoryLabel: 'Market Gap' | 'Threat' | 'Counter-Move'
+): EnrichedPlay {
+  const legacy = item as StrategyInsightItem & {
+    summary?: string;
+    actionableDetail?: string;
+    priority?: string;
+    citations?: Array<{ competitorName: string; reference: string; changeId?: string }>;
+  };
+
+  const impactScore: StrategyImpactScore =
+    item.impact_score ||
+    (legacy.priority === 'HIGH'
+      ? 'High Impact'
+      : legacy.priority === 'LOW'
+        ? 'Quick Win'
+        : 'Medium Impact');
+
+  const signalText = item.signal || legacy.summary || '';
+  const actionText = item.action || legacy.actionableDetail || '';
+  const firstCitation = legacy.citations?.[0];
+  const evidenceTag =
+    item.evidence_tag ||
+    (firstCitation ? `${firstCitation.competitorName}: ${firstCitation.reference}` : 'Market baseline');
+
+  return {
+    item,
+    categoryKey,
+    categoryLabel,
+    impactScore,
+    signalText,
+    actionText,
+    evidenceTag,
+    changeId: item.changeId || firstCitation?.changeId,
+  };
+}
+
+function ImpactBadge({ score }: { score: StrategyImpactScore }) {
+  const styles: Record<StrategyImpactScore, string> = {
+    'High Impact':
+      'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/60',
+    'Quick Win':
+      'bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/60',
+    'Medium Impact':
+      'bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800/60',
+  };
 
   return (
-    <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
-      <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
-        <div className="flex items-center gap-2 text-slate-900 dark:text-slate-50">
-          <IconComp className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-          <h3 className="text-base font-display font-semibold">{title}</h3>
-        </div>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>
-      </div>
-
-      <div className="divide-y divide-slate-200 dark:divide-slate-800 flex-1">
-        {items.map((item) => (
-          <div key={item.id} className="py-4 space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
-                {item.title}
-              </h4>
-              <SeverityBadge severity={item.priority} />
-            </div>
-
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-              {item.summary}
-            </p>
-
-            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-              <span className="font-semibold text-slate-900 dark:text-slate-100">
-                Action:{' '}
-              </span>
-              {item.actionableDetail}
-            </div>
-
-            {item.citations.length > 0 && (
-              <div className="pt-1 space-y-1">
-                <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                  Evidence Citations
-                </div>
-                <ul className="space-y-1">
-                  {item.citations.map((cit, idx) => (
-                    <li key={idx} className="text-[11px] text-slate-600 dark:text-slate-400">
-                      <button
-                        type="button"
-                        onClick={() => onJumpToChange(cit.changeId)}
-                        className="text-left hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                      >
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
-                          {cit.competitorName}
-                        </span>
-                        <span className="mx-1" aria-hidden="true">
-                          ·
-                        </span>
-                        <span>{cit.reference}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
+    <span
+      className={`inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full border whitespace-nowrap shrink-0 ${styles[score]}`}
+    >
+      {score}
+    </span>
   );
 }
 
@@ -116,7 +112,51 @@ export function StrategyView({
   onJumpToChange,
   onNavigateOverview,
 }: StrategyViewProps) {
+  const [activeTab, setActiveTab] = useState<PlayCategoryKey>('all');
   const [downloadNotice, setDownloadNotice] = useState(false);
+
+  const playsByGroup = useMemo(() => {
+    if (!strategicBrief) {
+      return {
+        gaps: [] as EnrichedPlay[],
+        threats: [] as EnrichedPlay[],
+        moves: [] as EnrichedPlay[],
+        all: [] as EnrichedPlay[],
+      };
+    }
+
+    const gaps = (strategicBrief.positioningAndPricingGaps ?? [])
+      .slice(0, 3)
+      .map((it) => normalizePlay(it, 'gaps', 'Market Gap'));
+    const threats = (strategicBrief.competitiveThreats ?? [])
+      .slice(0, 3)
+      .map((it) => normalizePlay(it, 'threats', 'Threat'));
+    const moves = (strategicBrief.recommendedCounterMoves ?? [])
+      .slice(0, 3)
+      .map((it) => normalizePlay(it, 'moves', 'Counter-Move'));
+
+    return {
+      gaps,
+      threats,
+      moves,
+      all: [...gaps, ...threats, ...moves],
+    };
+  }, [strategicBrief]);
+
+  const visiblePlays =
+    activeTab === 'all'
+      ? playsByGroup.all
+      : activeTab === 'gaps'
+        ? playsByGroup.gaps
+        : activeTab === 'threats'
+          ? playsByGroup.threats
+          : playsByGroup.moves;
+
+  const verdictText = strategicBrief
+    ? strategicBrief.executiveVerdict ||
+      (strategicBrief as StrategicBrief & { executiveSummary?: string }).executiveSummary ||
+      ''
+    : '';
 
   const handleDownloadMarkdown = () => {
     if (!strategicBrief) return;
@@ -131,26 +171,22 @@ export function StrategyView({
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
     setDownloadNotice(true);
-    setTimeout(() => setDownloadNotice(false), 2500);
-  };
-
-  const handlePrintPdf = () => {
-    window.print();
+    setTimeout(() => setDownloadNotice(false), 2000);
   };
 
   if (competitors.length === 0) {
     return (
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center">
-        <h2 className="text-base font-display font-semibold text-slate-900 dark:text-slate-100">
-          Add competitors to unlock the AI Strategy Engine
+      <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-xl p-10 text-center">
+        <h2 className="text-base font-display font-semibold text-slate-900 dark:text-zinc-50">
+          Add competitors to generate your strategic playbook
         </h2>
-        <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
-          Scan at least one competitor URL or load the demo dataset to synthesize positioning gaps and counter-moves.
+        <p className="mt-1.5 text-sm text-slate-600 dark:text-zinc-400">
+          Scan a company URL or load the demo dataset from Overview to synthesize gaps, threats, and counter-moves.
         </p>
         <button
           type="button"
           onClick={onNavigateOverview}
-          className="mt-4 px-4 py-2 text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors"
+          className="mt-5 px-4 py-2 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors whitespace-nowrap shrink-0"
         >
           Go to Overview
         </button>
@@ -160,62 +196,92 @@ export function StrategyView({
 
   return (
     <div className="space-y-6">
-      {/* Generator & Export Toolbar */}
-      <section className="no-print bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div>
-            <h2 className="text-lg font-display font-semibold text-slate-900 dark:text-slate-50">
-              AI Strategy &amp; Opportunity Engine
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-              Synthesizes all {competitors.length} tracked competitor profiles and recent market diffs via Gemini.
-            </p>
+      {/* 1. Top Executive Signal Banner */}
+      <section className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-xl p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-zinc-400">
+              <span className="font-medium tracking-wider uppercase">
+                Executive Verdict
+              </span>
+              {strategicBrief && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono tabular-nums">
+                    {formatDateTime(strategicBrief.generatedAt)}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {strategicBrief ? (
+              <p className="text-lg sm:text-xl font-display font-semibold text-slate-900 dark:text-zinc-50 leading-snug text-balance">
+                {verdictText}
+              </p>
+            ) : (
+              <p className="text-base sm:text-lg font-display font-medium text-slate-700 dark:text-zinc-300">
+                Synthesize {competitors.length} tracked competitor profiles into a 9-play executive brief.
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="no-print flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isGenerating}
+              onClick={onGenerateBrief}
+              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
+            >
+              {isGenerating ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : strategicBrief ? (
+                <RefreshCw className="w-3.5 h-3.5" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              {isGenerating
+                ? 'Generating...'
+                : strategicBrief
+                  ? 'Refresh Brief'
+                  : 'Generate Brief'}
+            </button>
+
             {strategicBrief && (
               <>
                 <button
                   type="button"
                   onClick={handleDownloadMarkdown}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors whitespace-nowrap shrink-0"
+                  className="p-2 rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors shrink-0"
+                  title={downloadNotice ? 'Downloaded Markdown' : 'Export Markdown (.md)'}
+                  aria-label="Export Markdown"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  {downloadNotice ? 'Downloaded .md' : 'Export Markdown'}
+                  {downloadNotice ? (
+                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Download className="w-4 h-4" />
+                  )}
                 </button>
                 <button
                   type="button"
-                  onClick={handlePrintPdf}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700/70 transition-colors whitespace-nowrap shrink-0"
+                  onClick={() => window.print()}
+                  className="p-2 rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800 hover:text-slate-900 dark:hover:text-zinc-100 transition-colors shrink-0"
+                  title="Print or save PDF"
+                  aria-label="Export / Print PDF"
                 >
-                  <Printer className="w-3.5 h-3.5" />
-                  Export / Print PDF
+                  <Printer className="w-4 h-4" />
                 </button>
               </>
             )}
-
-            <button
-              type="button"
-              disabled={isGenerating}
-              onClick={onGenerateBrief}
-              className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
-            >
-              {isGenerating ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5" />
-              )}
-              {isGenerating ? 'Synthesizing Strategic Brief...' : 'Generate Strategic Brief'}
-            </button>
           </div>
         </div>
 
-        <div>
+        {/* Compact Startup Context Input */}
+        <div className="no-print pt-4 border-t border-slate-200/80 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-3">
           <label
             htmlFor="startup-context-input"
-            className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+            className="text-xs font-medium text-slate-500 dark:text-zinc-400 whitespace-nowrap shrink-0"
           >
-            Your Startup Positioning Context (used to tailor gaps &amp; counter-moves)
+            Startup context
           </label>
           <input
             id="startup-context-input"
@@ -224,69 +290,119 @@ export function StrategyView({
             onChange={(e) => onChangeStartupContext(e.target.value)}
             disabled={isGenerating}
             placeholder="Describe your product, ICP, and pricing stage..."
-            className="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200/80 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
         </div>
 
         {strategyError && (
-          <div className="p-3 rounded-lg border border-red-200 dark:border-red-800/70 bg-red-50 dark:bg-red-950/30 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+          <div className="p-3 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{strategyError}</span>
           </div>
         )}
       </section>
 
+      {/* 2. Segmented Playbook Grid */}
       {!strategicBrief ? (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-10 text-center">
-          <h3 className="text-base font-display font-semibold text-slate-900 dark:text-slate-100">
-            Ready to generate your competitive strategy brief
+        <div className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-xl p-10 text-center">
+          <h3 className="text-sm font-display font-semibold text-slate-900 dark:text-zinc-100">
+            No brief generated yet
           </h3>
-          <p className="mt-1.5 max-w-lg mx-auto text-sm text-slate-600 dark:text-slate-400">
-            Click “Generate Strategic Brief” above to analyze all tracked competitor tiers, feature gates, and price movements with Gemini.
+          <p className="mt-1.5 max-w-md mx-auto text-xs text-slate-600 dark:text-zinc-400">
+            Click Generate Brief above to distill competitor tiers and recent diffs into 9 actionable plays.
           </p>
         </div>
       ) : (
-        <>
-          {/* Executive Synthesis */}
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
-              <h3 className="text-base font-display font-semibold text-slate-900 dark:text-slate-50">
-                Executive Landscape Synthesis
-              </h3>
-              <span className="text-xs font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-                Generated {formatDateTime(strategicBrief.generatedAt)}
-              </span>
+        <div className="space-y-5">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800">
+              {(
+                [
+                  { key: 'all', label: `All Plays (${playsByGroup.all.length})` },
+                  { key: 'gaps', label: `Market Gaps (${playsByGroup.gaps.length})` },
+                  { key: 'threats', label: `Threats (${playsByGroup.threats.length})` },
+                  { key: 'moves', label: `Counter-Moves (${playsByGroup.moves.length})` },
+                ] as const
+              ).map((tab) => {
+                const active = activeTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveTab(tab.key)}
+                    className={`px-3.5 py-1.5 text-xs font-medium rounded-full transition-colors whitespace-nowrap shrink-0 tabular-nums ${
+                      active
+                        ? 'bg-white dark:bg-zinc-800 text-indigo-700 dark:text-indigo-300'
+                        : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
-            <p className="mt-3 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-              {strategicBrief.executiveSummary}
-            </p>
-          </section>
-
-          {/* Three Structured Strategy Pillars */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <StrategyColumn
-              title="Positioning & Pricing Gaps"
-              subtitle="Underserved segments and packaging white spaces"
-              icon="gaps"
-              items={strategicBrief.positioningAndPricingGaps}
-              onJumpToChange={onJumpToChange}
-            />
-            <StrategyColumn
-              title="Competitive Threats"
-              subtitle="Aggressive incumbent moves requiring defense"
-              icon="threats"
-              items={strategicBrief.competitiveThreats}
-              onJumpToChange={onJumpToChange}
-            />
-            <StrategyColumn
-              title="Recommended Startup Counter-Moves"
-              subtitle="Concrete product and GTM actions to win share"
-              icon="moves"
-              items={strategicBrief.recommendedCounterMoves}
-              onJumpToChange={onJumpToChange}
-            />
           </div>
-        </>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            {visiblePlays.map((play) => (
+              <article
+                key={play.item.id}
+                className="bg-white dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800 rounded-xl p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-4">
+                  {/* Top row: Category + Impact */}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 whitespace-nowrap shrink-0">
+                      {play.categoryLabel}
+                    </span>
+                    <ImpactBadge score={play.impactScore} />
+                  </div>
+
+                  {/* Bold Headline */}
+                  <h3 className="text-base font-display font-semibold text-slate-900 dark:text-zinc-50 leading-snug">
+                    {play.item.title}
+                  </h3>
+
+                  {/* Two crisp icon-prefixed micro-lines */}
+                  <div className="space-y-2.5 text-xs leading-relaxed">
+                    <div className="flex items-start gap-2">
+                      <Radio className="w-3.5 h-3.5 text-slate-400 dark:text-zinc-500 shrink-0 mt-0.5" />
+                      <p className="text-slate-600 dark:text-zinc-400">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-100">
+                          Signal:{' '}
+                        </span>
+                        {play.signalText}
+                      </p>
+                    </div>
+
+                    <div className="flex items-start gap-2">
+                      <ArrowUpRight className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                      <p className="text-slate-600 dark:text-zinc-400">
+                        <span className="font-semibold text-slate-900 dark:text-zinc-100">
+                          Move:{' '}
+                        </span>
+                        {play.actionText}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom subtle pill linking directly to source evidence */}
+                <div className="pt-3 border-t border-slate-100 dark:border-zinc-800/80">
+                  <button
+                    type="button"
+                    onClick={() => onJumpToChange(play.changeId)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200/80 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 text-[11px] font-mono text-slate-600 dark:text-zinc-300 hover:border-indigo-300 dark:hover:border-indigo-700 hover:text-indigo-700 dark:hover:text-indigo-300 transition-colors max-w-full"
+                    title="Jump to source change signal"
+                  >
+                    <span className="truncate">{play.evidenceTag}</span>
+                    <ArrowUpRight className="w-3 h-3 shrink-0" />
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   );

@@ -10,7 +10,7 @@ import type {
   PipelineProgressEvent,
 } from './src/types.ts';
 import { buildRealisticDemoDatabase } from './server/demoData.ts';
-import { fetchCompetitorPage, ScraperError } from './server/fetcher.ts';
+import { fetchCompetitorPage, normalizePublicUrlInput, ScraperError } from './server/fetcher.ts';
 import {
   buildSimulatedMarketUpdateText,
   detectProfileChanges,
@@ -196,6 +196,21 @@ async function runPipelineAndPersist(params: {
 
   let cleanText = (rawText ?? '').trim();
   let finalUrl = sourceUrl.trim() || 'https://manual-entry.local';
+  if (sourceMode === 'url') {
+    try {
+      finalUrl = normalizePublicUrlInput(finalUrl);
+    } catch (err) {
+      if (err instanceof ScraperError) {
+        sendSseEvent(res, {
+          stage: 'error',
+          message: err.message,
+          errorCode: err.code,
+          errorDetail: err.message,
+        });
+        return;
+      }
+    }
+  }
   let domain = normalizeDomain(finalUrl);
   let fallbackInfo: { reason: string; partialText?: string } | null = null;
 
