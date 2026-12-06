@@ -1,0 +1,6 @@
+{
+  "name": "Vantage Intel",
+  "description": "AI Competitor Intelligence and Strategy Engine for early-stage startups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
